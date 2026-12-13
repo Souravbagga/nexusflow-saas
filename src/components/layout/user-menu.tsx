@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { LogOut, Settings, User } from "lucide-react";
+import { LoaderCircle, LogOut, Settings, User } from "lucide-react";
+import { useTransition } from "react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -12,30 +13,34 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { workspaceHref } from "@/config/navigation";
+import { signOut } from "@/features/auth/actions";
+import { initials } from "@/lib/format/initials";
 
-/**
- * Phase 1: no session exists yet, so this shows a neutral "Guest" identity.
- * Phase 2 passes the authenticated profile in and enables Log out.
- */
-export function UserMenu({ workspace }: { workspace: string }) {
+/** Only what the menu displays: never the raw session or token. */
+export type UserMenuUser = { name: string | null; email: string };
+
+export function UserMenu({ workspace, user }: { workspace: string; user: UserMenuUser }) {
+  const [isSigningOut, startSignOut] = useTransition();
+  const displayName = user.name ?? user.email;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Account menu"
+        aria-label={`Account menu for ${displayName}`}
         className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Avatar className="size-7">
-          <AvatarFallback className="bg-secondary text-[11px] font-medium">
-            <User className="size-3.5 text-muted-foreground" />
+          <AvatarFallback className="bg-primary/15 text-[11px] font-medium text-primary">
+            {initials(displayName)}
           </AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="w-56">
-        <DropdownMenuLabel className="flex flex-col gap-0.5">
-          <span className="text-[13px] font-medium">Guest</span>
-          <span className="text-xs font-normal text-muted-foreground">
-            Sign-in arrives in Phase 2
-          </span>
+      <DropdownMenuContent align="end" sideOffset={6} className="w-60">
+        <DropdownMenuLabel className="flex min-w-0 flex-col gap-0.5">
+          <span className="truncate text-[13px] font-medium">{displayName}</span>
+          {user.name ? (
+            <span className="truncate text-xs font-normal text-muted-foreground">{user.email}</span>
+          ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
@@ -51,9 +56,16 @@ export function UserMenu({ workspace }: { workspace: string }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled>
-          <LogOut />
-          Log out
+        <DropdownMenuItem
+          disabled={isSigningOut}
+          onSelect={(event) => {
+            // Keep the menu open so the pending state is visible until the redirect.
+            event.preventDefault();
+            startSignOut(() => signOut());
+          }}
+        >
+          {isSigningOut ? <LoaderCircle className="animate-spin" /> : <LogOut />}
+          {isSigningOut ? "Signing out…" : "Log out"}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

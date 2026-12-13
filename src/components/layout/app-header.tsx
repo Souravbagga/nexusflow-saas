@@ -3,9 +3,9 @@ import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { MobileNav } from "./mobile-nav";
 import { NotificationsButton } from "./notifications-button";
 import { ThemeMenu } from "./theme-menu";
-import { UserMenu } from "./user-menu";
+import { UserMenu, type UserMenuUser } from "./user-menu";
 
-export function AppHeader({ workspace }: { workspace: string }) {
+export function AppHeader({ workspace, user }: { workspace: string; user: UserMenuUser }) {
   return (
     <header className="sticky top-0 z-20 flex h-header shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md md:px-5">
       <MobileNav workspace={workspace} />
@@ -32,7 +32,7 @@ export function AppHeader({ workspace }: { workspace: string }) {
         <NotificationsButton workspace={workspace} />
         <ThemeMenu />
         <div className="ml-1.5">
-          <UserMenu workspace={workspace} />
+          <UserMenu workspace={workspace} user={user} />
         </div>
       </div>
     </header>

@@ -2,20 +2,27 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { authRoutes } from "@/lib/auth/routes";
 
 /*
  * Minimal public landing page. A fuller marketing page (features, screenshots)
  * is written in Phase 10 once there is a real product to show.
- * Until auth exists (Phase 2), "Open the app" goes to a preview workspace URL.
+ * Kept static (no session read), so it prerenders fully. Signed-in visitors
+ * who click "Sign in" are sent straight to the app by the proxy.
  */
 export default function HomePage() {
   return (
     <div className="flex min-h-dvh flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
         <Logo />
-        <Button asChild variant="ghost" size="sm">
-          <Link href="/w/acme">Open the app</Link>
-        </Button>
+        <nav className="flex items-center gap-1">
+          <Button asChild variant="ghost" size="sm">
+            <Link href={authRoutes.login}>Sign in</Link>
+          </Button>
+          <Button asChild size="sm">
+            <Link href={authRoutes.signup}>Get started</Link>
+          </Button>
+        </nav>
       </header>
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 pb-24">
@@ -30,12 +37,14 @@ export default function HomePage() {
         </p>
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Button asChild size="lg">
-            <Link href="/w/acme">
-              Open the app
+            <Link href={authRoutes.signup}>
+              Create your workspace
               <ArrowRight data-icon="inline-end" />
             </Link>
           </Button>
-          <span className="text-xs text-subtle">Accounts and sign-up arrive in Phase 2.</span>
+          <Button asChild size="lg" variant="ghost">
+            <Link href={authRoutes.login}>Sign in</Link>
+          </Button>
         </div>
       </main>
     </div>

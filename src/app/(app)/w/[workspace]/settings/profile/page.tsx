@@ -10,7 +10,7 @@ export default function Page() {
       title="Profile"
       description="Your name, avatar and personal details."
       icon={UserRound}
-      phase="Phase 2"
+      phase="Phase 3"
       summary="Edit how you appear to your teammates."
     />
   );

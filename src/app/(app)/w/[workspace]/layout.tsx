@@ -2,14 +2,19 @@ import { Suspense } from "react";
 import { AppHeader } from "@/components/layout/app-header";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { HeaderSkeleton, SidebarSkeleton } from "@/components/layout/shell-skeletons";
+import { requireUser } from "@/lib/auth/session";
 
 /*
  * Application shell for one workspace.
  *
  * `params` is request data, so with Cache Components every part that reads it
  * sits behind its own <Suspense> boundary. The frame (main column, offsets)
- * stays in the static shell and paints instantly. In Phase 3 the same
- * boundaries will also cover the membership/role lookup for this workspace.
+ * stays in the static shell and paints instantly.
+ *
+ * Auth: the proxy already redirects signed-out visitors, but that check is
+ * optimistic. The header re-verifies the session through the data access
+ * layer (requireUser). In Phase 3 the same boundary also checks that the
+ * user is a member of this workspace.
  */
 export default function WorkspaceLayout({
   children,
@@ -40,5 +45,6 @@ async function Sidebar({ workspace }: { workspace: Promise<string> }) {
 }
 
 async function Header({ workspace }: { workspace: Promise<string> }) {
-  return <AppHeader workspace={await workspace} />;
+  const [slug, user] = await Promise.all([workspace, requireUser()]);
+  return <AppHeader workspace={slug} user={{ name: user.fullName, email: user.email }} />;
 }
