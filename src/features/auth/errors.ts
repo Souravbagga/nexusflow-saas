@@ -1,4 +1,5 @@
 import { isAuthError } from "@supabase/supabase-js";
+import { GENERIC_ERROR } from "@/lib/action-result";
 
 /*
  * Turns Supabase Auth errors into messages a person can act on. Raw error
@@ -23,8 +24,6 @@ const MESSAGES: Record<string, string> = {
   reauthentication_needed: "For security, sign in again before changing your password.",
 };
 
-export const GENERIC_AUTH_ERROR = "Something went wrong. Please try again.";
-
 export function authErrorMessage(error: unknown): string {
   if (isAuthError(error)) {
     if (error.code && MESSAGES[error.code]) return MESSAGES[error.code];
@@ -34,5 +33,5 @@ export function authErrorMessage(error: unknown): string {
     }
   }
   console.error("[auth] unexpected error:", error);
-  return GENERIC_AUTH_ERROR;
+  return GENERIC_ERROR;
 }

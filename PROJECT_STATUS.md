@@ -1,13 +1,13 @@
 # NexusFlow — Project Status
 
-_Last updated: 2026-12-13 (Phase 2 code complete; live Supabase verification pending)_
+_Last updated: 2026-12-13 (Phase 3 applied; settings redesigned; signed-in browser walkthrough pending)_
 
 ## Progress checklist
 
 - [x] **Phase 0 — Product planning** (architecture, screens, journeys, ERD, design system)
 - [x] **Phase 1 — Foundation**
-- [~] **Phase 2 — Authentication**: code done and tested; needs a Supabase project to verify end to end
-- [ ] Phase 3 — Database, workspaces, RLS
+- [x] **Phase 2 — Authentication** (verified by the owner against Supabase)
+- [~] **Phase 3 — Database, workspaces, RLS**: migration applied, 12 RLS tests pass on the live DB; owner to click through signed-in flows
 - [ ] Phase 4 — Projects
 - [ ] Phase 5 — Tasks
 - [ ] Phase 6 — Kanban
@@ -28,8 +28,52 @@ _Last updated: 2026-12-13 (Phase 2 code complete; live Supabase verification pen
 | @supabase/ssr / @supabase/supabase-js | 0.12.7 / 2.120 |
 | zod / react-hook-form / @hookform/resolvers | 4.6 / 7.93 / 7.0 |
 | vitest / @testing-library/react / jsdom | 5.1 / 16.3 / 31.2 |
+| supabase (CLI) / postgres (test client) | 3.6 / 4.3 |
 | @playwright/test | 1.65 |
 | @types/node | 24 (matches local Node 24.19; required by Vitest 5) |
+
+## Phase 3 — what exists
+
+**Database** (`supabase/migrations/20261213100000_profiles_and_workspaces.sql`, applied to the hosted project)
+
+| Table | Purpose |
+|---|---|
+| `profiles` | One row per `auth.users` row (trigger on sign-up; email synced on change). `full_name`, `avatar_url`, `last_workspace_id`. |
+| `workspaces` | `name` (2–60), unique `slug` (3–40, `a-z0-9` + single hyphens), `created_by`. |
+| `workspace_members` | `(workspace_id, user_id)` unique, `role` enum `owner/admin/manager/member`. |
+
+- RLS is on for all three tables. `anon` has no table access. Membership checks are `SECURITY DEFINER` helpers in a non-exposed `private` schema.
+- Policies: members see their workspaces and teammates; owner/admin update a workspace; only an owner deletes one; users edit only their own `full_name`/`avatar_url`/`last_workspace_id` (column grants).
+- No direct INSERTs. `public.create_workspace(name, slug)` creates the workspace plus the owner membership atomically, with a limit of 10 owned workspaces.
+- Trigger: a workspace can never lose its last owner. Cascades from deleting the workspace or the user are allowed.
+- Backfilled a profile for the one account created in Phase 2.
+
+**App**
+
+- `/app` → last workspace → first membership → `/onboarding`.
+- `/onboarding` creates the first workspace, or another one from the switcher. The URL slug follows the name until edited.
+- Workspace layout resolves the slug through the user's memberships. A non-member gets a 404, the same as a missing workspace.
+- Switcher lists real workspaces with roles; switching remembers `last_workspace_id`.
+- **Settings (redesigned)**: two-column layout with grouped side nav (Account: Profile, Security, Appearance, Notifications *soon*; Workspace: General, Members *soon*); a tab row on mobile. `/settings` redirects to `/settings/profile`.
+  - Every setting is its own card with a footer (hint on the left, action on the right). Save stays disabled until something changes; a success tick shows in the footer.
+  - Profile: display name with live initials avatar; email (read-only).
+  - Security: change password; sign out all other sessions.
+  - Appearance: theme picker with Dark / Light / System preview tiles.
+  - Workspace → General: rename; change URL (with warning); **delete workspace** (owner only, confirm by typing the name, re-checked on the server).
+- Placeholder pages (Projects, My tasks, Calendar, Notifications, Reports, Team) use one "In development" layout listing what is coming, instead of phase numbers.
+- Dashboard greets by first name and workspace name. Stats remain "—" until Phase 4–5.
+- Shared form kit: `src/components/forms/*`, `src/hooks/use-action-submit.ts`, `src/lib/action-result.ts`.
+- `src/features/workspaces/{schemas,roles,queries,actions,types}.ts`, `src/features/profile/*`.
+- Types generated from the live DB: `npm run db:types` → `src/lib/supabase/database.types.ts`.
+
+**Scripts:** `npm run db:push` (apply migrations), `npm run db:types`, `npm run test:db` (RLS suite, rolled back), `npm test` (unit). `scripts/supabase-cli.mjs` reads `SUPABASE_DB_URL` from `.env.local`, so the password never appears in scripts.
+
+**Verified**
+
+- `npm run check` ✔ (32 unit tests), `npm run build` ✔.
+- `npm run test:db` ✔: **12/12 RLS tests on the live database** (outsiders see nothing; no self-joining; only owner/admin rename; only owner deletes; can't edit email or others' profiles; last-owner guard; slug validation and uniqueness; anon blocked). All in rolled-back transactions; confirmed no rows were left behind.
+- Signed-out routing for `/onboarding`, `/app` and `/w/*` → `/login?next=…` ✔.
+- **Pending:** signed-in click-through by the owner (creating a temporary test user directly in `auth.users` was declined by the safety policy).
 
 ## Phase 2 — what exists
 
@@ -81,14 +125,12 @@ _Last updated: 2026-12-13 (Phase 2 code complete; live Supabase verification pen
 
 ## Outstanding issues / notes
 
-- **Supabase project not created yet.** Follow `docs/supabase-setup.md`, then run the manual checks below.
-- After sign-in everyone lands in the preview workspace `/w/acme`; Phase 3 replaces this with real memberships and `/onboarding`.
-- Workspace name in the switcher is still derived from the URL slug (Phase 3).
-- Docker Desktop is not installed. It is needed for the local Supabase CLI stack, which is recommended for Phase 3 migrations and tests.
+- Member management (invite, change role, remove, leave) has no write policies yet; it arrives in Phase 7 with invitations.
+- Docker Desktop is not installed, so migrations and RLS tests run against the hosted project (tests roll back). A local stack would be safer for destructive experiments.
 - Email provider (Resend/SMTP) is still undecided. The built-in sender allows only 2 emails per hour, so a provider is needed before Phase 7 invitations.
 - Playwright E2E auth tests are not written yet; they need a test Supabase project (Phase 10, or earlier once local Supabase runs).
 
-## Manual verification checklist (once keys are in `.env.local`)
+## Phase 2 manual checklist (done)
 
 1. Sign up → "Check your inbox" → click the email link → you land in `/w/acme`, and the avatar menu shows your name.
 2. Log out → `/login`; visiting `/w/acme` redirects to `/login?next=…`; sign in → back to that page.
@@ -96,7 +138,17 @@ _Last updated: 2026-12-13 (Phase 2 code complete; live Supabase verification pen
 4. Forgot password → email → link → `/reset-password` form → new password works on the next sign-in.
 5. Wrong password → "Incorrect email or password."
 
+## Phase 3 manual check (owner)
+
+1. Open http://localhost:3000 → sign in → you land on **Create your workspace** → create one.
+2. Dashboard says "Welcome back, <first name>" and the sidebar shows the workspace.
+3. Settings → Profile: change your name → header avatar initials update.
+4. Settings → General: rename it; change the URL → you are moved to the new URL.
+5. Settings → Security: change your password, then sign in with the new one. Settings → Appearance: switch theme.
+6. Sidebar menu → Create workspace → make a second one → switch between them; sign out and in → you land in the last one used.
+7. Open `/w/some-random-slug` → "not found".
+
 ## Next steps
 
-1. Create the Supabase project and finish the manual checklist above.
-2. Phase 3: Supabase CLI + migrations, `profiles` (trigger from `auth.users`), `workspaces`, `workspace_members`, RLS, onboarding (create workspace), and real workspace switching.
+1. Owner completes the Phase 3 manual check above.
+2. Phase 4 — Projects: `projects` + `project_members` migration with RLS (managers create, members see accessible projects), project list (grid/list), create/edit/archive/delete, project detail and members.

@@ -10,8 +10,13 @@ export default function Page() {
       title="Calendar"
       description="Deadlines and scheduled work."
       icon={CalendarDays}
-      phase="Phase 8"
       summary="Monthly and weekly views of task due dates, with scheduling by drag and drop."
+      features={[
+        "Month and week views",
+        "Every task deadline",
+        "Drag to reschedule",
+        "Jump to any date",
+      ]}
     />
   );
 }

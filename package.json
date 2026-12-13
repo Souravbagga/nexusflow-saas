@@ -9,8 +9,11 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "test": "vitest run --project unit",
+    "test:watch": "vitest --project unit",
+    "test:db": "vitest run --project db",
+    "db:push": "node scripts/supabase-cli.mjs db push --yes --remote",
+    "db:types": "node scripts/supabase-cli.mjs gen types typescript --schema public --remote > src/lib/supabase/database.types.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.12",
@@ -42,6 +45,8 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "jsdom": "^31.2.0",
+    "postgres": "^4.3.0",
+    "supabase": "^3.6.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

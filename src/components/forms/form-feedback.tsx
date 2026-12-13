@@ -1,10 +1,10 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
-import type { AuthFeedback } from "../hooks/use-auth-submit";
+import type { FormFeedbackState } from "@/hooks/use-action-submit";
 
 /** Form-level result banner. role="alert" makes screen readers announce it. */
-export function FormFeedback({ feedback }: { feedback: AuthFeedback | null }) {
+export function FormFeedback({ feedback }: { feedback: FormFeedbackState | null }) {
   if (!feedback) return null;
   const isError = feedback.type === "error";
 

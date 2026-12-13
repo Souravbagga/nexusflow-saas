@@ -10,8 +10,13 @@ export default function Page() {
       title="Notifications"
       description="Assignments, comments, status changes and reminders."
       icon={Bell}
-      phase="Phase 8"
       summary="A real-time inbox of everything that needs your attention."
+      features={[
+        "Task assignments",
+        "Comments and mentions",
+        "Status changes",
+        "Deadline reminders",
+      ]}
     />
   );
 }

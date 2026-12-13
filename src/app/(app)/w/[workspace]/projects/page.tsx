@@ -10,8 +10,13 @@ export default function Page() {
       title="Projects"
       description="All projects in this workspace."
       icon={FolderKanban}
-      phase="Phase 4"
       summary="Create, organise and archive projects, then track their progress in grid or list view."
+      features={[
+        "Grid and list views",
+        "Create, edit and archive projects",
+        "Project members and roles",
+        "Progress at a glance",
+      ]}
     />
   );
 }

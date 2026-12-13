@@ -2,13 +2,13 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
+import { FormFeedback } from "@/components/forms/form-feedback";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { TextField } from "@/components/forms/text-field";
 import { FieldGroup } from "@/components/ui/field";
+import { useActionSubmit } from "@/hooks/use-action-submit";
 import { signUp } from "../actions";
-import { useAuthSubmit } from "../hooks/use-auth-submit";
 import { signupSchema, type SignupInput } from "../schemas";
-import { FormFeedback } from "./form-feedback";
-import { SubmitButton } from "./submit-button";
-import { TextField } from "./text-field";
 
 export function SignupForm() {
   const form = useForm<SignupInput>({
@@ -16,7 +16,7 @@ export function SignupForm() {
     defaultValues: { fullName: "", email: "", password: "" },
   });
   const { errors } = form.formState;
-  const { isPending, feedback, submit } = useAuthSubmit(form.setError);
+  const { isPending, feedback, submit } = useActionSubmit(form.setError);
 
   return (
     <form

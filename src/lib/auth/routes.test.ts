@@ -42,6 +42,7 @@ describe("route groups", () => {
     expect(isProtectedPath("/app")).toBe(true);
     expect(isProtectedPath("/w/acme")).toBe(true);
     expect(isProtectedPath("/w")).toBe(true);
+    expect(isProtectedPath("/onboarding")).toBe(true);
     expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/login")).toBe(false);
     // Prefix match is per segment: /web is not /w.

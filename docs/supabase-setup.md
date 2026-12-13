@@ -86,3 +86,32 @@ Providers → Email**:
 
 - Minimum password length: 8
 - Password requirements: letters and digits
+
+## 7. Database access for migrations (Phase 3)
+
+The app's tables are created by SQL migrations in `supabase/migrations/`.
+To apply them, the Supabase CLI needs a database connection string.
+
+1. In the dashboard, click **Connect** (top bar) → **Connection string**.
+2. Choose **Session pooler** (port `5432`). It works on any network; the
+   "Direct connection" only works over IPv6.
+3. Copy the URI and replace `[YOUR-PASSWORD]` with your database password.
+   Forgot it? **Project Settings → Database → Reset database password.**
+   If the password contains `@`, `:`, `/`, `?` or `#`, URL-encode them
+   (for example `@` → `%40`), or reset to a password without them.
+4. Add it to `.env.local`:
+
+   ```
+   SUPABASE_DB_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:5432/postgres
+   ```
+
+This string gives full database access. Keep it only in `.env.local`, which
+Git ignores. Never put it in a `NEXT_PUBLIC_` variable.
+
+Then:
+
+```bash
+npm run db:push    # apply new migrations to the hosted database
+npm run db:types   # regenerate src/lib/supabase/database.types.ts
+npm run test:db    # run the Row Level Security tests (rolled back, nothing saved)
+```

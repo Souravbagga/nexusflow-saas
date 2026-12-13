@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { primaryNav, workspaceNav } from "@/config/navigation";
+import type { WorkspaceSummary } from "@/features/workspaces/types";
 import { useSidebar, useSidebarShortcut } from "@/lib/preferences/use-sidebar";
 import { cn } from "@/lib/utils";
 import { SidebarNavLink } from "./sidebar-nav-link";
@@ -16,17 +17,28 @@ import { useNavigationShortcuts } from "./use-navigation-shortcuts";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 
 type SidebarContentProps = {
+  /** Slug of the current workspace. */
   workspace: string;
+  workspaces: WorkspaceSummary[];
   forceExpanded?: boolean;
   onNavigate?: () => void;
 };
 
 /** Shared by the desktop sidebar and the mobile sheet. */
-export function SidebarContent({ workspace, forceExpanded, onNavigate }: SidebarContentProps) {
+export function SidebarContent({
+  workspace,
+  workspaces,
+  forceExpanded,
+  onNavigate,
+}: SidebarContentProps) {
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-header shrink-0 items-center px-2.5">
-        <WorkspaceSwitcher workspace={workspace} forceExpanded={forceExpanded} />
+        <WorkspaceSwitcher
+          workspace={workspace}
+          workspaces={workspaces}
+          forceExpanded={forceExpanded}
+        />
       </div>
 
       <ScrollArea className="min-h-0 flex-1">
@@ -100,7 +112,13 @@ function CollapseButton() {
 }
 
 /** Fixed desktop sidebar. Width follows <html data-sidebar>, set before paint. */
-export function AppSidebar({ workspace }: { workspace: string }) {
+export function AppSidebar({
+  workspace,
+  workspaces,
+}: {
+  workspace: string;
+  workspaces: WorkspaceSummary[];
+}) {
   useSidebarShortcut();
   useNavigationShortcuts(workspace);
 
@@ -108,7 +126,7 @@ export function AppSidebar({ workspace }: { workspace: string }) {
     <aside
       className="fixed inset-y-0 left-0 z-30 hidden w-sidebar flex-col border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out-quart md:flex sidebar-collapsed:w-sidebar-collapsed"
     >
-      <SidebarContent workspace={workspace} />
+      <SidebarContent workspace={workspace} workspaces={workspaces} />
       <div className="shrink-0 border-t border-sidebar-border p-2.5">
         <CollapseButton />
       </div>

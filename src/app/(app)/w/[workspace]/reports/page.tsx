@@ -10,8 +10,13 @@ export default function Page() {
       title="Reports"
       description="Completion, productivity and trends."
       icon={ChartNoAxesColumn}
-      phase="Phase 9"
       summary="Project completion, overdue work, team productivity and CSV export."
+      features={[
+        "Project and task completion",
+        "Overdue work",
+        "Team productivity",
+        "CSV export",
+      ]}
     />
   );
 }

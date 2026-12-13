@@ -10,9 +10,16 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import type { WorkspaceSummary } from "@/features/workspaces/types";
 import { SidebarContent } from "./app-sidebar";
 
-export function MobileNav({ workspace }: { workspace: string }) {
+export function MobileNav({
+  workspace,
+  workspaces,
+}: {
+  workspace: string;
+  workspaces: WorkspaceSummary[];
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -31,6 +38,7 @@ export function MobileNav({ workspace }: { workspace: string }) {
         <SheetDescription className="sr-only">Workspace navigation</SheetDescription>
         <SidebarContent
           workspace={workspace}
+          workspaces={workspaces}
           forceExpanded
           onNavigate={() => setOpen(false)}
         />

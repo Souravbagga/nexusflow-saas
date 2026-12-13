@@ -2,33 +2,32 @@
 
 import { useState, useTransition } from "react";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
-import { GENERIC_AUTH_ERROR } from "../errors";
-import type { AuthActionResult } from "../types";
+import { GENERIC_ERROR, type ActionResult } from "@/lib/action-result";
 
-export type AuthFeedback = { type: "error" | "success"; message: string };
+export type FormFeedbackState = { type: "error" | "success"; message: string };
 
 /**
- * Runs an auth server action from a React Hook Form submit handler and maps
+ * Runs a server action from a React Hook Form submit handler and maps
  * its result back onto the form: a banner for the overall result, and
  * per-field errors from server-side validation.
  *
  * `isPending` stays true while a successful action redirects, so the submit
  * button can't be pressed twice.
  */
-export function useAuthSubmit<TFieldValues extends FieldValues>(
+export function useActionSubmit<TFieldValues extends FieldValues>(
   setError: UseFormSetError<TFieldValues>,
 ) {
   const [isPending, startTransition] = useTransition();
-  const [feedback, setFeedback] = useState<AuthFeedback | null>(null);
+  const [feedback, setFeedback] = useState<FormFeedbackState | null>(null);
 
-  function submit(run: () => Promise<AuthActionResult | undefined>) {
+  function submit(run: () => Promise<ActionResult | undefined>) {
     setFeedback(null);
     startTransition(async () => {
-      let result: AuthActionResult | undefined;
+      let result: ActionResult | undefined;
       try {
         result = await run();
       } catch {
-        setFeedback({ type: "error", message: GENERIC_AUTH_ERROR });
+        setFeedback({ type: "error", message: GENERIC_ERROR });
         return;
       }
 

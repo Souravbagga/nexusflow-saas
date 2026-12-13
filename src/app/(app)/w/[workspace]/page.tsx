@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import {
   Activity,
   CalendarClock,
@@ -12,21 +13,23 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Panel } from "@/components/shared/panel";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/features/dashboard/components/stat-tile";
+import { getMyProfile } from "@/features/profile/queries";
+import { getWorkspaceBySlug } from "@/features/workspaces/queries";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 /*
- * Phase 1: layout and empty states only. Every value is null ("—") until the
- * dashboard queries are connected to Supabase in Phase 3+. No fake numbers.
+ * The greeting is real (profile + workspace). Statistics stay null ("—")
+ * until projects and tasks exist (Phases 4–5). No fake numbers.
  */
-export default function DashboardPage() {
+export default function DashboardPage({ params }: PageProps<"/w/[workspace]">) {
   return (
     <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 md:px-8 md:py-8">
-      <PageHeader
-        title="Welcome back"
-        description="Here’s what’s happening across your workspace."
-      />
+      <Suspense fallback={<GreetingSkeleton />}>
+        <Greeting slug={params.then((p) => p.workspace)} />
+      </Suspense>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label="Active projects" value={null} icon={FolderKanban} />
@@ -85,6 +88,27 @@ export default function DashboardPage() {
           description="Create a project to start tracking progress."
         />
       </Panel>
+    </div>
+  );
+}
+
+async function Greeting({ slug }: { slug: Promise<string> }) {
+  const [profile, workspace] = await Promise.all([getMyProfile(), slug.then(getWorkspaceBySlug)]);
+  const firstName = profile.fullName.split(/\s+/)[0];
+
+  return (
+    <PageHeader
+      title={firstName ? `Welcome back, ${firstName}` : "Welcome back"}
+      description={`Here’s what’s happening across ${workspace?.name ?? "your workspace"}.`}
+    />
+  );
+}
+
+function GreetingSkeleton() {
+  return (
+    <div className="space-y-2" aria-hidden="true">
+      <Skeleton className="h-7 w-56" />
+      <Skeleton className="h-4 w-72" />
     </div>
   );
 }

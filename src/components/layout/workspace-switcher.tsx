@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ChevronsUpDown, Plus, Settings } from "lucide-react";
+import { Check, ChevronsUpDown, LoaderCircle, Plus, Settings } from "lucide-react";
+import { useTransition } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,24 +12,23 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { workspaceHref } from "@/config/navigation";
+import { switchWorkspace } from "@/features/workspaces/actions";
+import { roleLabels } from "@/features/workspaces/roles";
+import type { WorkspaceSummary } from "@/features/workspaces/types";
+import { authRoutes } from "@/lib/auth/routes";
 import { cn } from "@/lib/utils";
 
 type WorkspaceSwitcherProps = {
-  /** Workspace slug from the URL. Real names and the workspace list arrive in Phase 3. */
+  /** Slug of the workspace in the URL. */
   workspace: string;
+  workspaces: WorkspaceSummary[];
   forceExpanded?: boolean;
 };
 
-function displayName(slug: string) {
-  return slug
-    .split("-")
-    .filter(Boolean)
-    .map((part) => part[0]!.toUpperCase() + part.slice(1))
-    .join(" ");
-}
-
-export function WorkspaceSwitcher({ workspace, forceExpanded }: WorkspaceSwitcherProps) {
-  const name = displayName(workspace) || "Workspace";
+export function WorkspaceSwitcher({ workspace, workspaces, forceExpanded }: WorkspaceSwitcherProps) {
+  const [isSwitching, startSwitch] = useTransition();
+  const current = workspaces.find((item) => item.slug === workspace);
+  const name = current?.name ?? "Workspace";
 
   return (
     <DropdownMenu>
@@ -48,25 +48,47 @@ export function WorkspaceSwitcher({ workspace, forceExpanded }: WorkspaceSwitche
         >
           {name}
         </span>
-        <ChevronsUpDown
-          className={cn(
-            "size-3.5 shrink-0 text-subtle",
-            !forceExpanded && "sidebar-collapsed:hidden",
-          )}
-        />
+        {isSwitching ? (
+          <LoaderCircle
+            className={cn(
+              "size-3.5 shrink-0 animate-spin text-subtle",
+              !forceExpanded && "sidebar-collapsed:hidden",
+            )}
+          />
+        ) : (
+          <ChevronsUpDown
+            className={cn(
+              "size-3.5 shrink-0 text-subtle",
+              !forceExpanded && "sidebar-collapsed:hidden",
+            )}
+          />
+        )}
         <span className="sr-only">Switch workspace</span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={6} className="w-60">
+      <DropdownMenuContent align="start" sideOffset={6} className="w-64">
         <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
           Workspaces
         </DropdownMenuLabel>
-        <DropdownMenuItem asChild>
-          <Link href={workspaceHref(workspace)}>
-            <WorkspaceAvatar name={name} size="sm" />
-            <span className="flex-1 truncate">{name}</span>
-            <Check className="text-primary" />
-          </Link>
-        </DropdownMenuItem>
+        {workspaces.map((item) => {
+          const isCurrent = item.slug === workspace;
+          return (
+            <DropdownMenuItem
+              key={item.id}
+              disabled={isSwitching}
+              onSelect={() => {
+                if (!isCurrent) startSwitch(() => switchWorkspace(item.id));
+              }}
+            >
+              <WorkspaceAvatar name={item.name} size="sm" />
+              <span className="min-w-0 flex-1 truncate">{item.name}</span>
+              {isCurrent ? (
+                <Check className="text-primary" aria-label="Current workspace" />
+              ) : (
+                <span className="text-[11px] text-subtle">{roleLabels[item.role]}</span>
+              )}
+            </DropdownMenuItem>
+          );
+        })}
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href={workspaceHref(workspace, "settings/workspace")}>
@@ -74,10 +96,11 @@ export function WorkspaceSwitcher({ workspace, forceExpanded }: WorkspaceSwitche
             Workspace settings
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem disabled>
-          <Plus />
-          Create workspace
-          <span className="ml-auto text-[11px] text-subtle">Phase 3</span>
+        <DropdownMenuItem asChild>
+          <Link href={authRoutes.onboarding}>
+            <Plus />
+            Create workspace
+          </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -11,12 +11,14 @@ export const authRoutes = {
   verifyEmail: "/verify-email",
   confirm: "/auth/confirm",
   error: "/auth/error",
+  /** First-run "create your workspace" page; also used to add another workspace. */
+  onboarding: "/onboarding",
   /** Where signed-in users land. Resolves their workspace (see src/app/app/route.ts). */
   afterSignIn: "/app",
 } as const;
 
 /** Paths that require a session. Checked optimistically by the proxy. */
-const PROTECTED_PREFIXES = ["/app", "/w"] as const;
+const PROTECTED_PREFIXES = ["/app", "/w", "/onboarding"] as const;
 
 /** Pages a signed-in user has no reason to see; they are sent on to the app. */
 const GUEST_ONLY_PATHS = [authRoutes.login, authRoutes.signup] as const;

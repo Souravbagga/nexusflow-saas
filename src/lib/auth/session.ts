@@ -17,7 +17,7 @@ import { authRoutes } from "./routes";
 export type SessionUser = {
   id: string;
   email: string;
-  /** Display name chosen at sign-up. Phase 3 moves this to the profiles table. */
+  /** Name from sign-up (JWT metadata). For display, prefer the profile (getMyProfile). */
   fullName: string | null;
 };
 

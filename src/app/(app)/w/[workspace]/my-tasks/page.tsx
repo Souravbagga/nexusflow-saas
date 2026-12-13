@@ -10,8 +10,13 @@ export default function Page() {
       title="My tasks"
       description="Everything assigned to you, grouped by due date."
       icon={CircleCheck}
-      phase="Phase 5"
       summary="Tasks assigned to you across every project, with priorities and deadlines."
+      features={[
+        "Everything assigned to you",
+        "Grouped by due date",
+        "Priorities and labels",
+        "Quick status updates",
+      ]}
     />
   );
 }

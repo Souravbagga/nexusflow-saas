@@ -1,7 +1,6 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { z } from "zod";
 import { siteConfig } from "@/config/site";
 import { authRoutes, safeRedirectPath } from "@/lib/auth/routes";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -13,7 +12,7 @@ import {
   resetPasswordSchema,
   signupSchema,
 } from "./schemas";
-import type { AuthActionResult } from "./types";
+import { invalidInput, type ActionResult } from "@/lib/action-result";
 
 /*
  * Server actions are public HTTP endpoints: anyone can call them with any
@@ -21,7 +20,7 @@ import type { AuthActionResult } from "./types";
  * schema the form uses, and never trusts a redirect target from the client.
  */
 
-const NOT_CONFIGURED: AuthActionResult = {
+const NOT_CONFIGURED: ActionResult = {
   ok: false,
   error:
     "Authentication is not set up yet. Add your Supabase keys to .env.local and restart the dev server.",
@@ -34,17 +33,9 @@ function confirmUrl(next: string): string {
   return url.toString();
 }
 
-function invalid(error: z.ZodError): AuthActionResult {
-  return {
-    ok: false,
-    error: "Check the highlighted fields.",
-    fieldErrors: z.flattenError(error).fieldErrors,
-  };
-}
-
-export async function signIn(input: unknown, next?: string | null): Promise<AuthActionResult> {
+export async function signIn(input: unknown, next?: string | null): Promise<ActionResult> {
   const parsed = loginSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) return invalidInput(parsed.error);
   if (!isSupabaseConfigured()) return NOT_CONFIGURED;
 
   const supabase = await createClient();
@@ -54,9 +45,9 @@ export async function signIn(input: unknown, next?: string | null): Promise<Auth
   redirect(safeRedirectPath(next));
 }
 
-export async function signUp(input: unknown): Promise<AuthActionResult> {
+export async function signUp(input: unknown): Promise<ActionResult> {
   const parsed = signupSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) return invalidInput(parsed.error);
   if (!isSupabaseConfigured()) return NOT_CONFIGURED;
 
   const { email, password, fullName } = parsed.data;
@@ -83,9 +74,9 @@ export async function signUp(input: unknown): Promise<AuthActionResult> {
   redirect(authRoutes.afterSignIn);
 }
 
-export async function requestPasswordReset(input: unknown): Promise<AuthActionResult> {
+export async function requestPasswordReset(input: unknown): Promise<ActionResult> {
   const parsed = forgotPasswordSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) return invalidInput(parsed.error);
   if (!isSupabaseConfigured()) return NOT_CONFIGURED;
 
   const supabase = await createClient();
@@ -107,9 +98,9 @@ export async function requestPasswordReset(input: unknown): Promise<AuthActionRe
   };
 }
 
-export async function updatePassword(input: unknown): Promise<AuthActionResult> {
+export async function updatePassword(input: unknown): Promise<ActionResult> {
   const parsed = resetPasswordSchema.safeParse(input);
-  if (!parsed.success) return invalid(parsed.error);
+  if (!parsed.success) return invalidInput(parsed.error);
   if (!isSupabaseConfigured()) return NOT_CONFIGURED;
 
   const supabase = await createClient();
@@ -138,4 +129,32 @@ export async function signOut(): Promise<void> {
     await supabase.auth.signOut({ scope: "local" });
   }
   redirect(authRoutes.login);
+}
+
+/** Settings → Security. Like updatePassword, but stays on the page. */
+export async function changePassword(input: unknown): Promise<ActionResult> {
+  const parsed = resetPasswordSchema.safeParse(input);
+  if (!parsed.success) return invalidInput(parsed.error);
+  if (!isSupabaseConfigured()) return NOT_CONFIGURED;
+
+  const supabase = await createClient();
+  // getUser() checks with the Auth server: a revoked session can't do this.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Your session has ended. Sign in again." };
+
+  const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
+  if (error) return { ok: false, error: authErrorMessage(error) };
+
+  return { ok: true, message: "Password updated." };
+}
+
+/** Ends every session for this account except the current browser's. */
+export async function signOutOtherSessions(): Promise<ActionResult> {
+  if (!isSupabaseConfigured()) return NOT_CONFIGURED;
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signOut({ scope: "others" });
+  if (error) return { ok: false, error: authErrorMessage(error) };
+  return { ok: true, message: "Signed out of all other sessions." };
 }
