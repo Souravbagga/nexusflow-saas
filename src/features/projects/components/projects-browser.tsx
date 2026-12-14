@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useDeferredValue, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { AvatarStack } from "@/components/shared/person-avatar";
+import { ProgressBar } from "@/components/shared/progress-bar";
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { workspaceHref } from "@/config/navigation";
@@ -13,6 +14,7 @@ import { useToday } from "@/hooks/use-today";
 import { formatDate, formatDateRange } from "@/lib/format/date";
 import { displayName } from "@/lib/format/display-name";
 import { cn } from "@/lib/utils";
+import type { TaskProgress } from "@/features/tasks/types";
 import type { Project } from "../types";
 import { ProjectActionsMenu } from "./project-actions-menu";
 import { ProjectIcon } from "./project-icon";
@@ -27,13 +29,21 @@ type ProjectsBrowserProps = {
   currentUserId: string;
   /** The "New project" button, or null when the viewer can't create projects. */
   createAction: ReactNode;
+  /** Task counts per project id. Missing means no tasks. */
+  progress: Record<string, TaskProgress>;
 };
 
 /**
  * Projects with search, Active/Archived tabs and a grid/list toggle. The tab
  * and view live in the URL, so a link or a reload keeps them.
  */
-export function ProjectsBrowser({ projects, workspaceSlug, currentUserId, createAction }: ProjectsBrowserProps) {
+export function ProjectsBrowser({
+  projects,
+  workspaceSlug,
+  currentUserId,
+  createAction,
+  progress,
+}: ProjectsBrowserProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -135,12 +145,22 @@ export function ProjectsBrowser({ projects, workspaceSlug, currentUserId, create
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((project) => (
             <li key={project.id}>
-              <ProjectCard project={project} workspaceSlug={workspaceSlug} currentUserId={currentUserId} />
+              <ProjectCard
+                project={project}
+                workspaceSlug={workspaceSlug}
+                currentUserId={currentUserId}
+                progress={progress[project.id]}
+              />
             </li>
           ))}
         </ul>
       ) : (
-        <ProjectsTable projects={visible} workspaceSlug={workspaceSlug} currentUserId={currentUserId} />
+        <ProjectsTable
+          projects={visible}
+          workspaceSlug={workspaceSlug}
+          currentUserId={currentUserId}
+          progress={progress}
+        />
       )}
     </div>
   );
@@ -188,14 +208,32 @@ function DueDate({ project, className }: { project: Project; className?: string 
   );
 }
 
+function ProjectProgress({ progress, compact }: { progress: TaskProgress | undefined; compact?: boolean }) {
+  if (!progress || progress.total === 0) {
+    return <p className="text-xs text-subtle">{compact ? "—" : "No tasks yet"}</p>;
+  }
+  return (
+    <div className="flex flex-col gap-1.5">
+      {compact ? null : (
+        <p className="text-xs text-muted-foreground">
+          {progress.done} of {progress.total} tasks done
+        </p>
+      )}
+      <ProgressBar done={progress.done} total={progress.total} />
+    </div>
+  );
+}
+
 function ProjectCard({
   project,
   workspaceSlug,
   currentUserId,
+  progress,
 }: {
   project: Project;
   workspaceSlug: string;
   currentUserId: string;
+  progress: TaskProgress | undefined;
 }) {
   const href = workspaceHref(workspaceSlug, `projects/${project.id}`);
   return (
@@ -218,6 +256,8 @@ function ProjectCard({
         </div>
       </div>
 
+      <ProjectProgress progress={progress} />
+
       <div className="mt-auto flex items-center justify-between gap-3 border-t pt-3">
         <div className="flex min-w-0 items-center gap-2 text-xs">
           <ProjectStatusBadge status={project.status} archived={project.archivedAt !== null} />
@@ -235,10 +275,12 @@ function ProjectsTable({
   projects,
   workspaceSlug,
   currentUserId,
+  progress,
 }: {
   projects: Project[];
   workspaceSlug: string;
   currentUserId: string;
+  progress: Record<string, TaskProgress>;
 }) {
   return (
     <div className="overflow-x-auto rounded-lg border bg-surface">
@@ -247,6 +289,7 @@ function ProjectsTable({
           <tr>
             <th scope="col" className="px-4 py-2.5 font-medium">Project</th>
             <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
+            <th scope="col" className="px-3 py-2.5 font-medium">Progress</th>
             <th scope="col" className="px-3 py-2.5 font-medium">Lead</th>
             <th scope="col" className="px-3 py-2.5 font-medium">Members</th>
             <th scope="col" className="px-3 py-2.5 font-medium">Timeline</th>
@@ -276,6 +319,9 @@ function ProjectsTable({
                 </td>
                 <td className="px-3 py-2.5">
                   <ProjectStatusBadge status={project.status} archived={project.archivedAt !== null} />
+                </td>
+                <td className="w-44 px-3 py-2.5">
+                  <ProjectProgress progress={progress[project.id]} compact />
                 </td>
                 <td className="px-3 py-2.5 text-muted-foreground">{lead ? displayName(lead) : "—"}</td>
                 <td className="px-3 py-2.5">

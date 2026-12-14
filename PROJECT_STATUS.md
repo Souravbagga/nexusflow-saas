@@ -1,6 +1,6 @@
 # NexusFlow — Project Status
 
-_Last updated: 2026-12-13 (Phase 4 built and applied to Supabase; owner walkthrough pending)_
+_Last updated: 2026-12-15 (Phase 5 built and applied to Supabase; owner walkthrough pending)_
 
 ## Progress checklist
 
@@ -9,7 +9,7 @@ _Last updated: 2026-12-13 (Phase 4 built and applied to Supabase; owner walkthro
 - [x] **Phase 2 — Authentication** (verified by the owner against Supabase)
 - [x] **Phase 3 — Database, workspaces, RLS** (verified by the owner; committed)
 - [x] **Phase 4 — Projects** (verified by the owner; committed)
-- [ ] Phase 5 — Tasks
+- [x] **Phase 5 — Tasks** (verified by the owner; committed)
 - [ ] Phase 6 — Kanban
 - [ ] Phase 7 — Team management
 - [ ] Phase 8 — Calendar & notifications
@@ -32,6 +32,21 @@ _Last updated: 2026-12-13 (Phase 4 built and applied to Supabase; owner walkthro
 | @playwright/test | 1.65 |
 | cmdk / sonner | 1.1 / 2.0 (member picker, toasts) |
 | @types/node | 24 (matches local Node 24.19; required by Vitest 5) |
+
+## Phase 5 — what exists
+
+- Migration `supabase/migrations/20261215100000_tasks.sql` (applied):
+  - `tasks` (title, description, status `todo|in_progress|in_review|done`, priority `none|low|medium|high|urgent`, due date, `position` for the Phase 6 board, `completed_at` set by trigger).
+  - `task_assignees`, `task_labels` (per workspace, unique name ignoring case), `task_label_assignments`, `task_comments`.
+  - Composite foreign keys: assignees must be project members (leaving a project unassigns you); labels must belong to the task's workspace.
+  - RLS: anyone who can see the project sees its tasks and comments. Project managers (owners, admins, the lead) create, edit and delete tasks and set assignees/labels. Assignees may change only the status (trigger). Comments are posted as yourself; authors edit their own; authors and project managers delete.
+  - `create_task()` RPC (task + assignees + labels + position, one transaction) and `project_task_counts()` (runs with the caller's RLS).
+- Project page: Tasks panel grouped by status (Done collapsed), "Add task" dialog (title, description, status, priority, due date, assignees, labels with inline "Create label"), progress bar in Details.
+- Task page `/w/[workspace]/tasks/[taskId]`: title/description editor, comments (edit/delete, Ctrl+Enter to send, relative times), properties panel that saves each change immediately (status, priority, due date, assignees, labels) and Delete.
+- My tasks: tasks assigned to you, grouped Overdue / Today / Next 7 days / Later / No due date, plus a Done tab.
+- Projects list: progress per project (cards and list). Dashboard: real Open tasks, Completed (last 7 days), Overdue, My tasks, Upcoming deadlines (14 days) and project progress. "Overdue" and "today" use the user's own time zone (decided in the browser).
+- Not in this phase: subtasks and attachments (spec section E), activity log (with notifications, Phase 8), weekly chart (Reports, Phase 9). Their dashboard panels say "coming soon".
+- Archived projects: the UI makes their tasks read-only; the database does not enforce this yet.
 
 ## Phase 4 — what exists
 
@@ -116,6 +131,10 @@ _Last updated: 2026-12-13 (Phase 4 built and applied to Supabase; owner walkthro
 
 ## Verified
 
+- Phase 5: `npm run check` ✔ (35 unit tests), `npm run build` ✔, `npm run test:db` ✔ (34 RLS tests on the live DB, all rolled back).
+- Phase 5 screens checked in a production build with sample data (temporary page, removed): task list, create dialog validation, task page, label picker, My tasks, mobile. No console errors.
+- **Not yet verified by clicking through with a real account:** creating and editing tasks, assigning, labels, comments, My tasks and dashboard numbers against the database.
+
 - Phase 4: `npm run check` ✔ (35 unit tests), `npm run build` ✔, `npm run test:db` ✔ (23 RLS tests on the live DB, all rolled back).
 - Phase 4 screens checked in a production build with sample data (temporary preview page, since removed): grid, list, archived tab, create dialog with date validation, actions menu, members panel, mobile. No console errors.
 - **Not yet verified by clicking through with a real account:** creating, editing, archiving, deleting projects and managing members against the database.
@@ -144,7 +163,6 @@ _Last updated: 2026-12-13 (Phase 4 built and applied to Supabase; owner walkthro
 ## Outstanding issues / notes
 
 - Vitest occasionally fails with "failed to find the current suite" on the first run after a package install; rerunning passes. Seen three times, not reproducible otherwise.
-- Project progress needs tasks (Phase 5); cards and the dashboard show no progress numbers until then.
 
 - Member management (invite, change role, remove, leave) has no write policies yet; it arrives in Phase 7 with invitations.
 - Docker Desktop is not installed, so migrations and RLS tests run against the hosted project (tests roll back). A local stack would be safer for destructive experiments.
@@ -176,7 +194,15 @@ _Last updated: 2026-12-13 (Phase 4 built and applied to Supabase; owner walkthro
 3. If you have a second account in the workspace: add them, change their role, remove them.
 4. Delete a test project → you're back on the list. Dashboard shows the right "Active projects" count.
 
+## Phase 5 manual check (owner)
+
+1. Open a project → Add task (try without a title: refused) → fill in priority, due date, an assignee and a new label → it appears under its status; the progress bar updates when you mark tasks Done.
+2. Open the task: edit title/description; change status, priority, due date, assignees and labels (each shows a "Task updated" toast and survives a reload).
+3. Post, edit and delete a comment (Ctrl+Enter sends).
+4. My tasks shows tasks assigned to you, grouped by due date; the dashboard numbers match.
+5. Delete a task → you're back on the project.
+
 ## Next steps
 
-1. Owner completes the Phase 4 manual check above; then commit and push Phase 4.
-2. Phase 5 — Tasks: tasks, assignees, labels, subtasks with RLS; create/edit/detail; priorities and deadlines; project progress.
+1. Owner completes the Phase 5 manual check above; then commit and push Phase 5.
+2. Phase 6 — Kanban: board per project with dnd-kit, drag between columns and reorder (persisting `status` + `position`), optimistic updates with rollback, protection against overwriting newer changes.

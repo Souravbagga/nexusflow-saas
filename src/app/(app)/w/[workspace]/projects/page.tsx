@@ -9,6 +9,7 @@ import { ProjectsBrowser } from "@/features/projects/components/projects-browser
 import { ProjectsSkeleton } from "@/features/projects/components/projects-skeleton";
 import { canCreateProject } from "@/features/projects/permissions";
 import { listProjects, listWorkspacePeople } from "@/features/projects/queries";
+import { getTaskProgress } from "@/features/tasks/queries";
 import { getWorkspaceBySlug } from "@/features/workspaces/queries";
 import { requireUser } from "@/lib/auth/session";
 
@@ -29,10 +30,11 @@ async function Projects({ slug }: { slug: Promise<string> }) {
   if (!workspace) notFound();
   const canCreate = canCreateProject(workspace.role);
 
-  const [user, projects, people] = await Promise.all([
+  const [user, projects, people, progress] = await Promise.all([
     requireUser(),
     listProjects(workspace),
     canCreate ? listWorkspacePeople(workspace.id) : Promise.resolve([]),
+    getTaskProgress(workspace.id),
   ]);
 
   const createAction = canCreate ? (
@@ -66,6 +68,7 @@ async function Projects({ slug }: { slug: Promise<string> }) {
         workspaceSlug={workspace.slug}
         currentUserId={user.id}
         createAction={createAction}
+        progress={Object.fromEntries(progress)}
       />
     </>
   );

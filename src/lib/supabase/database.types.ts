@@ -77,6 +77,136 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"task_assignees": {
+                  Row: {
+                    "created_at": string,"project_id": string,"task_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"project_id": string,"task_id": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"project_id"?: string,"task_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_assignees_project_id_user_id_fkey"
+      columns: ["project_id","user_id"]
+isOneToOne: false
+      referencedRelation: "project_members"
+      referencedColumns: ["project_id","user_id"]
+    },{
+      foreignKeyName: "task_assignees_task_id_project_id_fkey"
+      columns: ["task_id","project_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","project_id"]
+    }
+                  ]
+                },"task_comments": {
+                  Row: {
+                    "author_id": string | null,"body": string,"created_at": string,"id": string,"task_id": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"body": string,"created_at"?: string,"id"?: string,"task_id": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"body"?: string,"created_at"?: string,"id"?: string,"task_id"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_comments_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_comments_task_id_workspace_id_fkey"
+      columns: ["task_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","workspace_id"]
+    }
+                  ]
+                },"task_label_assignments": {
+                  Row: {
+                    "created_at": string,"label_id": string,"task_id": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"label_id": string,"task_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"label_id"?: string,"task_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_label_assignments_label_id_workspace_id_fkey"
+      columns: ["label_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "task_labels"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "task_label_assignments_task_id_workspace_id_fkey"
+      columns: ["task_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "tasks"
+      referencedColumns: ["id","workspace_id"]
+    }
+                  ]
+                },"task_labels": {
+                  Row: {
+                    "color": string,"created_at": string,"created_by": string | null,"id": string,"name": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "color"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "color"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"name"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "task_labels_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "task_labels_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tasks": {
+                  Row: {
+                    "completed_at": string | null,"created_at": string,"created_by": string | null,"description": string,"due_date": string | null,"id": string,"position": number,"priority": Database["public"]['Enums']["task_priority"],"project_id": string,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"position"?: number,"priority"?: Database["public"]['Enums']["task_priority"],"project_id": string,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"position"?: number,"priority"?: Database["public"]['Enums']["task_priority"],"project_id"?: string,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tasks_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tasks_project_id_workspace_id_fkey"
+      columns: ["project_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id","workspace_id"]
+    }
+                  ]
                 },"workspace_members": {
                   Row: {
                     "created_at": string,"id": string,"role": Database["public"]['Enums']["workspace_role"],"updated_at": string,"user_id": string,"workspace_id": string
@@ -150,6 +280,28 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"create_task":
+{ Args: { "p_assignee_ids": (string)[],"p_description": string,"p_due_date": string,"p_label_ids": (string)[],"p_priority": Database["public"]['Enums']["task_priority"],"p_project_id": string,"p_status": Database["public"]['Enums']["task_status"],"p_title": string }; Returns: {
+              "completed_at": string | null,
+"created_at": string,
+"created_by": string | null,
+"description": string,
+"due_date": string | null,
+"id": string,
+"position": number,
+"priority": Database["public"]['Enums']["task_priority"],
+"project_id": string,
+"status": Database["public"]['Enums']["task_status"],
+"title": string,
+"updated_at": string,
+"workspace_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tasks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "create_workspace":
 { Args: { "p_name": string,"p_slug": string }; Returns: {
               "created_at": string,
@@ -164,10 +316,15 @@ isOneToOne: false
         to: "workspaces"
         isOneToOne: true
         isSetofReturn: false
-      } }
+      } },
+"project_task_counts":
+{ Args: { "p_workspace_id": string }; Returns: {
+              "done": number,"project_id": string,"total": number
+            }[]
+                           }
           }
           Enums: {
-            "project_role": "lead"|"member","project_status": "planned"|"active"|"on_hold"|"completed","workspace_role": "owner"|"admin"|"manager"|"member"
+            "project_role": "lead"|"member","project_status": "planned"|"active"|"on_hold"|"completed","task_priority": "none"|"low"|"medium"|"high"|"urgent","task_status": "todo"|"in_progress"|"in_review"|"done","workspace_role": "owner"|"admin"|"manager"|"member"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -283,7 +440,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "project_role": ["lead", "member"],"project_status": ["planned", "active", "on_hold", "completed"],"workspace_role": ["owner", "admin", "manager", "member"]
+            "project_role": ["lead", "member"],"project_status": ["planned", "active", "on_hold", "completed"],"task_priority": ["none", "low", "medium", "high", "urgent"],"task_status": ["todo", "in_progress", "in_review", "done"],"workspace_role": ["owner", "admin", "manager", "member"]
           }
         }
 } as const

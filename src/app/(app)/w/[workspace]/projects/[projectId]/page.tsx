@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
-import { Archive, ChevronRight, ListTodo, Pencil } from "lucide-react";
-import { EmptyState } from "@/components/shared/empty-state";
+import { Archive, ChevronRight, Pencil, Plus } from "lucide-react";
 import { Panel } from "@/components/shared/panel";
 import { PersonAvatar } from "@/components/shared/person-avatar";
+import { ProgressBar } from "@/components/shared/progress-bar";
 import { Button } from "@/components/ui/button";
 import { workspaceHref } from "@/config/navigation";
 import { ArchivedNotice } from "@/features/projects/components/archived-notice";
@@ -16,6 +16,10 @@ import { ProjectMembersPanel } from "@/features/projects/components/project-memb
 import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
 import { ProjectDetailSkeleton } from "@/features/projects/components/projects-skeleton";
 import { getProject, listWorkspacePeople } from "@/features/projects/queries";
+import { CreateTaskDialog } from "@/features/tasks/components/create-task-dialog";
+import { ProjectTasksPanel } from "@/features/tasks/components/project-tasks-panel";
+import { canManageLabels } from "@/features/tasks/permissions";
+import { listLabels, listProjectTasks } from "@/features/tasks/queries";
 import { getWorkspaceBySlug } from "@/features/workspaces/queries";
 import { requireUser } from "@/lib/auth/session";
 import { formatDate } from "@/lib/format/date";
@@ -47,7 +51,12 @@ async function ProjectDetail({ params }: { params: Props["params"] }) {
 
   const [user, project] = await Promise.all([requireUser(), getProject(workspace, projectId)]);
   if (!project) notFound();
-  const people = project.canManage ? await listWorkspacePeople(workspace.id) : [];
+  const [people, tasks, labels] = await Promise.all([
+    project.canManage ? listWorkspacePeople(workspace.id) : Promise.resolve([]),
+    listProjectTasks(project.id),
+    listLabels(workspace.id),
+  ]);
+  const doneCount = tasks.filter((task) => task.status === "done").length;
   const lead = project.members.find((member) => member.role === "lead");
   const archived = project.archivedAt !== null;
 
@@ -114,20 +123,42 @@ async function ProjectDetail({ params }: { params: Props["params"] }) {
             </div>
           </Panel>
 
-          <Panel title="Tasks">
-            <EmptyState
-              size="sm"
-              icon={ListTodo}
-              title="Tasks are coming soon"
-              description="Task lists, the board view and project progress will appear here."
-            />
-          </Panel>
+          <ProjectTasksPanel
+            tasks={tasks}
+            people={project.members}
+            labels={labels}
+            workspaceSlug={workspace.slug}
+            addTaskAction={
+              project.canManage && !archived ? (
+                <CreateTaskDialog
+                  projectId={project.id}
+                  projectName={project.name}
+                  members={project.members}
+                  labels={labels}
+                  labelWorkspaceId={canManageLabels(workspace.role) ? workspace.id : undefined}
+                  trigger={
+                    <Button size="sm" variant="outline">
+                      <Plus />
+                      Add task
+                    </Button>
+                  }
+                />
+              ) : null
+            }
+          />
 
           <ProjectMembersPanel project={project} people={people} currentUserId={user.id} />
         </div>
 
         <Panel title="Details" className="h-fit">
           <dl className="divide-y text-[13px]">
+            <DetailRow label="Progress">
+              {tasks.length === 0 ? (
+                <span className="text-subtle">No tasks yet</span>
+              ) : (
+                <ProgressBar done={doneCount} total={tasks.length} className="w-36" />
+              )}
+            </DetailRow>
             <DetailRow label="Status">
               <ProjectStatusBadge status={project.status} archived={archived} />
             </DetailRow>
