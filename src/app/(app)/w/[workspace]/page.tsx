@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import {
   Activity,
@@ -13,16 +14,22 @@ import {
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { Panel } from "@/components/shared/panel";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { workspaceHref } from "@/config/navigation";
 import { StatTile } from "@/features/dashboard/components/stat-tile";
 import { getMyProfile } from "@/features/profile/queries";
+import { ProjectIcon } from "@/features/projects/components/project-icon";
+import { ProjectStatusBadge } from "@/features/projects/components/project-status-badge";
+import { listProjects } from "@/features/projects/queries";
 import { getWorkspaceBySlug } from "@/features/workspaces/queries";
+import { formatDate } from "@/lib/format/date";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
 /*
- * The greeting is real (profile + workspace). Statistics stay null ("—")
- * until projects and tasks exist (Phases 4–5). No fake numbers.
+ * The greeting and project figures are real. Task statistics stay null ("—")
+ * until tasks exist. No fake numbers.
  */
 export default function DashboardPage({ params }: PageProps<"/w/[workspace]">) {
   return (
@@ -32,7 +39,9 @@ export default function DashboardPage({ params }: PageProps<"/w/[workspace]">) {
       </Suspense>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Active projects" value={null} icon={FolderKanban} />
+        <Suspense fallback={<StatTile label="Active projects" value={null} icon={FolderKanban} />}>
+          <ActiveProjectsTile slug={params.then((p) => p.workspace)} />
+        </Suspense>
         <StatTile label="Open tasks" value={null} icon={CircleDashed} />
         <StatTile label="Completed" value={null} icon={CircleCheck} hint="this week" />
         <StatTile label="Overdue" value={null} icon={CircleAlert} tone="danger" />
@@ -80,15 +89,73 @@ export default function DashboardPage({ params }: PageProps<"/w/[workspace]">) {
         </Panel>
       </div>
 
-      <Panel title="Project progress" description="Completion across active projects">
+      <Suspense fallback={<Skeleton className="h-48 rounded-lg" />}>
+        <ActiveProjectsPanel slug={params.then((p) => p.workspace)} />
+      </Suspense>
+    </div>
+  );
+}
+
+async function activeProjects(slug: Promise<string>) {
+  const workspace = await getWorkspaceBySlug(await slug);
+  if (!workspace) return { workspace: null, projects: [] };
+  const projects = await listProjects(workspace);
+  return { workspace, projects: projects.filter((project) => project.archivedAt === null) };
+}
+
+async function ActiveProjectsTile({ slug }: { slug: Promise<string> }) {
+  const { projects } = await activeProjects(slug);
+  return <StatTile label="Active projects" value={projects.length} icon={FolderKanban} />;
+}
+
+async function ActiveProjectsPanel({ slug }: { slug: Promise<string> }) {
+  const { workspace, projects } = await activeProjects(slug);
+  const projectsHref = workspace ? workspaceHref(workspace.slug, "projects") : "#";
+
+  return (
+    <Panel
+      title="Projects"
+      description="Recently updated. Progress bars appear once projects have tasks."
+      actions={
+        projects.length > 0 ? (
+          <Link href={projectsHref} className="text-xs text-muted-foreground hover:text-foreground">
+            View all
+          </Link>
+        ) : null
+      }
+    >
+      {projects.length === 0 ? (
         <EmptyState
           size="sm"
           icon={FolderKanban}
           title="No projects yet"
-          description="Create a project to start tracking progress."
+          description="Create a project to organise work and track deadlines."
+          action={
+            <Button asChild variant="outline" size="sm">
+              <Link href={projectsHref}>Go to projects</Link>
+            </Button>
+          }
         />
-      </Panel>
-    </div>
+      ) : (
+        <ul className="divide-y">
+          {projects.slice(0, 5).map((project) => (
+            <li key={project.id}>
+              <Link
+                href={workspaceHref(workspace!.slug, `projects/${project.id}`)}
+                className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-accent/40"
+              >
+                <ProjectIcon name={project.name} color={project.color} size="sm" />
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{project.name}</span>
+                <ProjectStatusBadge status={project.status} />
+                <span className="hidden w-28 text-right text-xs text-muted-foreground sm:block">
+                  {project.dueDate ? `Due ${formatDate(project.dueDate)}` : "No due date"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
   );
 }
 

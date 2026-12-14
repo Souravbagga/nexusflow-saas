@@ -25,6 +25,58 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"project_members": {
+                  Row: {
+                    "created_at": string,"id": string,"project_id": string,"role": Database["public"]['Enums']["project_role"],"updated_at": string,"user_id": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"project_id": string,"role"?: Database["public"]['Enums']["project_role"],"updated_at"?: string,"user_id": string,"workspace_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"project_id"?: string,"role"?: Database["public"]['Enums']["project_role"],"updated_at"?: string,"user_id"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "project_members_project_id_workspace_id_fkey"
+      columns: ["project_id","workspace_id"]
+isOneToOne: false
+      referencedRelation: "projects"
+      referencedColumns: ["id","workspace_id"]
+    },{
+      foreignKeyName: "project_members_workspace_id_user_id_fkey"
+      columns: ["workspace_id","user_id"]
+isOneToOne: false
+      referencedRelation: "workspace_members"
+      referencedColumns: ["workspace_id","user_id"]
+    }
+                  ]
+                },"projects": {
+                  Row: {
+                    "archived_at": string | null,"color": string,"created_at": string,"created_by": string | null,"description": string,"due_date": string | null,"id": string,"name": string,"start_date": string | null,"status": Database["public"]['Enums']["project_status"],"updated_at": string,"workspace_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"color"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"name": string,"start_date"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string,"workspace_id": string
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"color"?: string,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"name"?: string,"start_date"?: string | null,"status"?: Database["public"]['Enums']["project_status"],"updated_at"?: string,"workspace_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "projects_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "projects_workspace_id_fkey"
+      columns: ["workspace_id"]
+isOneToOne: false
+      referencedRelation: "workspaces"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"workspace_members": {
                   Row: {
                     "created_at": string,"id": string,"role": Database["public"]['Enums']["workspace_role"],"updated_at": string,"user_id": string,"workspace_id": string
@@ -77,7 +129,28 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_workspace":
+            "create_project":
+{ Args: { "p_color": string,"p_description": string,"p_due_date": string,"p_member_ids": (string)[],"p_name": string,"p_start_date": string,"p_status": Database["public"]['Enums']["project_status"],"p_workspace_id": string }; Returns: {
+              "archived_at": string | null,
+"color": string,
+"created_at": string,
+"created_by": string | null,
+"description": string,
+"due_date": string | null,
+"id": string,
+"name": string,
+"start_date": string | null,
+"status": Database["public"]['Enums']["project_status"],
+"updated_at": string,
+"workspace_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "projects"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_workspace":
 { Args: { "p_name": string,"p_slug": string }; Returns: {
               "created_at": string,
 "created_by": string | null,
@@ -94,7 +167,7 @@ isOneToOne: false
       } }
           }
           Enums: {
-            "workspace_role": "owner"|"admin"|"manager"|"member"
+            "project_role": "lead"|"member","project_status": "planned"|"active"|"on_hold"|"completed","workspace_role": "owner"|"admin"|"manager"|"member"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -210,7 +283,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "workspace_role": ["owner", "admin", "manager", "member"]
+            "project_role": ["lead", "member"],"project_status": ["planned", "active", "on_hold", "completed"],"workspace_role": ["owner", "admin", "manager", "member"]
           }
         }
 } as const

@@ -20,7 +20,10 @@ export function useActionSubmit<TFieldValues extends FieldValues>(
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<FormFeedbackState | null>(null);
 
-  function submit(run: () => Promise<ActionResult | undefined>) {
+  function submit(
+    run: () => Promise<ActionResult | undefined>,
+    options?: { onSuccess?: (message: string) => void },
+  ) {
     setFeedback(null);
     startTransition(async () => {
       let result: ActionResult | undefined;
@@ -36,6 +39,7 @@ export function useActionSubmit<TFieldValues extends FieldValues>(
 
       if (result.ok) {
         setFeedback({ type: "success", message: result.message });
+        options?.onSuccess?.(result.message);
         return;
       }
 

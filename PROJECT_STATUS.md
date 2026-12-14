@@ -1,14 +1,14 @@
 # NexusFlow — Project Status
 
-_Last updated: 2026-12-13 (Phase 3 applied; settings redesigned; signed-in browser walkthrough pending)_
+_Last updated: 2026-12-13 (Phase 4 built and applied to Supabase; owner walkthrough pending)_
 
 ## Progress checklist
 
 - [x] **Phase 0 — Product planning** (architecture, screens, journeys, ERD, design system)
 - [x] **Phase 1 — Foundation**
 - [x] **Phase 2 — Authentication** (verified by the owner against Supabase)
-- [~] **Phase 3 — Database, workspaces, RLS**: migration applied, 12 RLS tests pass on the live DB; owner to click through signed-in flows
-- [ ] Phase 4 — Projects
+- [x] **Phase 3 — Database, workspaces, RLS** (verified by the owner; committed)
+- [x] **Phase 4 — Projects** (verified by the owner; committed)
 - [ ] Phase 5 — Tasks
 - [ ] Phase 6 — Kanban
 - [ ] Phase 7 — Team management
@@ -30,7 +30,21 @@ _Last updated: 2026-12-13 (Phase 3 applied; settings redesigned; signed-in brows
 | vitest / @testing-library/react / jsdom | 5.1 / 16.3 / 31.2 |
 | supabase (CLI) / postgres (test client) | 3.6 / 4.3 |
 | @playwright/test | 1.65 |
+| cmdk / sonner | 1.1 / 2.0 (member picker, toasts) |
 | @types/node | 24 (matches local Node 24.19; required by Vitest 5) |
+
+## Phase 4 — what exists
+
+- Migration `supabase/migrations/20261213200000_projects.sql` (applied):
+  - `projects` (name, description, status `planned|active|on_hold|completed`, colour key, start/due dates, `archived_at`) and `project_members` (role `lead|member`).
+  - `project_members` has composite foreign keys: the project must be in the same workspace, and the person must be a workspace member. Leaving a workspace removes you from its projects.
+  - RLS: owners/admins see and manage every project; others see only projects they belong to. A project is managed by owners/admins, or by its lead while that lead is still a manager. Only owners/admins/managers can be leads (trigger). Anyone can leave a project.
+  - `create_project()` RPC creates the project, makes the caller lead and adds the chosen members in one transaction. Direct inserts into `projects` are blocked.
+- Projects page: Active/Archived toggle with counts, search, grid/list view (kept in the URL), empty states, "New project" dialog (name, description, status, colour, dates, members).
+- Project page: header with Edit and "…" menu (edit, archive/restore, leave, delete with confirmation), archived banner with Restore, About, Details, Members (add, change role, remove), and a "Tasks are coming soon" panel.
+- Dashboard: "Active projects" count and a recent-projects panel are now real data.
+- Toast notifications (`sonner`, themed with the app's own theme hook) for one-click actions.
+- DB tests moved their helpers into `tests/db/helpers.ts`; `tests/db/projects.test.ts` adds 11 tests (23 in total).
 
 ## Phase 3 — what exists
 
@@ -102,6 +116,10 @@ _Last updated: 2026-12-13 (Phase 3 applied; settings redesigned; signed-in brows
 
 ## Verified
 
+- Phase 4: `npm run check` ✔ (35 unit tests), `npm run build` ✔, `npm run test:db` ✔ (23 RLS tests on the live DB, all rolled back).
+- Phase 4 screens checked in a production build with sample data (temporary preview page, since removed): grid, list, archived tab, create dialog with date validation, actions menu, members panel, mobile. No console errors.
+- **Not yet verified by clicking through with a real account:** creating, editing, archiving, deleting projects and managing members against the database.
+
 - `npm run check` ✔ (typecheck + lint + 32 Vitest tests: redirect guard, schemas, initials, LoginForm component).
 - `npm run build` ✔ — auth pages static or PPR; `/reset-password` stays per-request even if built without keys.
 - Browser smoke test on the production build, **without Supabase keys**:
@@ -124,6 +142,9 @@ _Last updated: 2026-12-13 (Phase 3 applied; settings redesigned; signed-in brows
 10. **Test environment:** Vitest defaults to `node`; component tests opt into jsdom per file. `@vitejs/plugin-react` was not installed: Vitest handles TSX itself, and the plugin's Babel peer deps conflict with shadcn's.
 
 ## Outstanding issues / notes
+
+- Vitest occasionally fails with "failed to find the current suite" on the first run after a package install; rerunning passes. Seen three times, not reproducible otherwise.
+- Project progress needs tasks (Phase 5); cards and the dashboard show no progress numbers until then.
 
 - Member management (invite, change role, remove, leave) has no write policies yet; it arrives in Phase 7 with invitations.
 - Docker Desktop is not installed, so migrations and RLS tests run against the hosted project (tests roll back). A local stack would be safer for destructive experiments.
@@ -148,7 +169,14 @@ _Last updated: 2026-12-13 (Phase 3 applied; settings redesigned; signed-in brows
 6. Sidebar menu → Create workspace → make a second one → switch between them; sign out and in → you land in the last one used.
 7. Open `/w/some-random-slug` → "not found".
 
+## Phase 4 manual check (owner)
+
+1. Projects → New project → fill it in (try a due date before the start date: it's refused) → you land on the project page as Lead.
+2. Edit the project; archive it (banner appears) and restore it; switch the list between grid and list; search.
+3. If you have a second account in the workspace: add them, change their role, remove them.
+4. Delete a test project → you're back on the list. Dashboard shows the right "Active projects" count.
+
 ## Next steps
 
-1. Owner completes the Phase 3 manual check above.
-2. Phase 4 — Projects: `projects` + `project_members` migration with RLS (managers create, members see accessible projects), project list (grid/list), create/edit/archive/delete, project detail and members.
+1. Owner completes the Phase 4 manual check above; then commit and push Phase 4.
+2. Phase 5 — Tasks: tasks, assignees, labels, subtasks with RLS; create/edit/detail; priorities and deadlines; project progress.

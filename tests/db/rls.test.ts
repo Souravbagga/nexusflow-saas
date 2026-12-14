@@ -11,91 +11,22 @@
  *
  *   npm run test:db
  */
-import { existsSync } from "node:fs";
-import { randomUUID } from "node:crypto";
-import postgres from "postgres";
 import { afterAll, describe, expect, it } from "vitest";
-
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
-const dbUrl = process.env.SUPABASE_DB_URL;
-
-const sql = dbUrl ? postgres(dbUrl, { prepare: false, max: 1, onnotice: () => {} }) : null;
-afterAll(async () => {
-  await sql?.end();
-});
-
-type Tx = postgres.TransactionSql;
-const ROLLBACK = Symbol("rollback");
-
-/** Runs `fn` in a transaction and always rolls it back. */
-async function inRollback(fn: (tx: Tx) => Promise<void>) {
-  try {
-    await sql!.begin(async (tx) => {
-      await fn(tx);
-      throw ROLLBACK;
-    });
-  } catch (error) {
-    if (error !== ROLLBACK) throw error;
-  }
-}
-
-async function createUser(tx: Tx, fullName: string) {
-  const id = randomUUID();
-  await tx`
-    insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-    values (${id}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-            ${`rls-test-${id}@example.test`}, ${tx.json({ full_name: fullName })}, now(), now())
-  `;
-  return id;
-}
-
-/** Switches the transaction to "a request from this user", like PostgREST does. */
-async function actAs(tx: Tx, userId: string | null) {
-  await tx`reset role`;
-  if (userId === null) {
-    await tx`select set_config('request.jwt.claims', ${JSON.stringify({ role: "anon" })}, true)`;
-    await tx`set local role anon`;
-    return;
-  }
-  await tx`select set_config('request.jwt.claims', ${JSON.stringify({ sub: userId, role: "authenticated" })}, true)`;
-  await tx`set local role authenticated`;
-}
-
-/** Back to the migration owner, for test setup that bypasses RLS. */
-async function actAsAdmin(tx: Tx) {
-  await tx`reset role`;
-}
-
-async function createWorkspaceAs(tx: Tx, userId: string, name: string, slug: string) {
-  await actAs(tx, userId);
-  const [workspace] = await tx<{ id: string; slug: string }[]>`
-    select id, slug from public.create_workspace(${name}, ${slug})
-  `;
-  return workspace;
-}
-
-function uniqueSlug(prefix: string) {
-  return `${prefix}-${randomUUID().slice(0, 8)}`;
-}
-
-/**
- * Postgres error code of a statement expected to fail, e.g. 42501 =
- * insufficient privilege. It runs in a savepoint: in Postgres one failed
- * statement aborts the whole transaction, and the test needs to continue.
- */
-async function errorCode(
-  tx: Tx,
-  run: (sp: postgres.TransactionSql) => Promise<unknown>,
-): Promise<string | undefined> {
-  try {
-    await tx.savepoint((sp) => run(sp));
-    return undefined;
-  } catch (error) {
-    return (error as { code?: string }).code;
-  }
-}
+import {
+  actAs,
+  actAsAdmin,
+  closeDb,
+  createUser,
+  createWorkspaceAs,
+  errorCode,
+  inRollback,
+  sql,
+  uniqueSlug,
+} from "./helpers";
 
 describe.skipIf(!sql)("RLS: profiles and workspaces", () => {
+  afterAll(closeDb);
+
   it("creates a profile on sign-up, with a trimmed name", () =>
     inRollback(async (tx) => {
       const userId = await createUser(tx, "  Ada Lovelace  ");
