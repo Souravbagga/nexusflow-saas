@@ -18,6 +18,7 @@ import {
   taskPatchSchema,
 } from "./schemas";
 import { canManageLabels } from "./permissions";
+import { taskStatuses, type TaskStatus } from "./constants";
 import type { Label } from "./types";
 
 /*
@@ -139,6 +140,58 @@ export async function updateTask(taskId: unknown, patch: unknown): Promise<Actio
 
   revalidateWorkspace();
   return { ok: true, message: "Task updated." };
+}
+
+const moveSchema = z.object({
+  status: z.enum(taskStatuses),
+  afterId: z.uuid().nullable(),
+  beforeId: z.uuid().nullable(),
+  expectedVersion: z.number().int().positive(),
+});
+
+export type MoveTaskResult =
+  | { ok: true; task: { id: string; status: TaskStatus; position: number; version: number } }
+  | { ok: false; error: string; stale?: boolean };
+
+/**
+ * Moves a task on the board: new status and its place between two
+ * neighbours. Fails with `stale` when the task changed since the board loaded.
+ */
+export async function moveTask(taskId: unknown, input: unknown): Promise<MoveTaskResult> {
+  await requireUser();
+  const id = z.uuid().safeParse(taskId);
+  const parsed = moveSchema.safeParse(input);
+  if (!id.success || !parsed.success) return { ok: false, error: GENERIC_ERROR };
+
+  const { status, afterId, beforeId, expectedVersion } = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("move_task", {
+    p_task_id: id.data,
+    p_status: status,
+    // Generated RPC types don't mark arguments nullable; the SQL accepts null.
+    p_after_task_id: afterId as string,
+    p_before_task_id: beforeId as string,
+    p_expected_version: expectedVersion,
+  });
+
+  if (error) {
+    if (error.hint === "stale") {
+      return { ok: false, stale: true, error: "Someone else changed this task. The board has been refreshed." };
+    }
+    if (error.hint === "not_allowed") {
+      return { ok: false, error: "Only the project lead and the task's assignees can move it." };
+    }
+    if (error.hint === "archived") return { ok: false, error: "This project is archived. Restore it to make changes." };
+    if (error.hint === "not_found") return { ok: false, stale: true, error: "This task no longer exists." };
+    if (error.hint === "bad_neighbour") {
+      return { ok: false, stale: true, error: "The board was out of date. It has been refreshed." };
+    }
+    console.error("[tasks] move:", error.code, error.message);
+    return { ok: false, error: GENERIC_ERROR };
+  }
+
+  revalidateWorkspace();
+  return { ok: true, task: { id: data.id, status: data.status, position: data.position, version: data.version } };
 }
 
 export async function deleteTask(taskId: unknown): Promise<ActionResult> {

@@ -14,6 +14,8 @@ export type Task = {
   /** YYYY-MM-DD or null. */
   dueDate: string | null;
   position: number;
+  /** Goes up on every change; used to detect edits made by someone else. */
+  version: number;
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;

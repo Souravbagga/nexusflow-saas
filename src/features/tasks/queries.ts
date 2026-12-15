@@ -13,7 +13,7 @@ import type { Comment, Label, Task, TaskProgress, TaskWithProject } from "./type
  */
 
 const TASK_COLUMNS = `
-  id, project_id, title, description, status, priority, due_date, position,
+  id, project_id, title, description, status, priority, due_date, position, version,
   completed_at, created_at, updated_at, created_by,
   task_assignees ( user_id ),
   task_label_assignments ( label_id )
@@ -28,6 +28,7 @@ type TaskRow = {
   priority: Task["priority"];
   due_date: string | null;
   position: number;
+  version: number;
   completed_at: string | null;
   created_at: string;
   updated_at: string;
@@ -46,6 +47,7 @@ function toTask(row: TaskRow): Task {
     priority: row.priority,
     dueDate: row.due_date,
     position: row.position,
+    version: row.version,
     completedAt: row.completed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,

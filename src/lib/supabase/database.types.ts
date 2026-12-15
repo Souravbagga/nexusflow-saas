@@ -183,14 +183,14 @@ isOneToOne: false
                   ]
                 },"tasks": {
                   Row: {
-                    "completed_at": string | null,"created_at": string,"created_by": string | null,"description": string,"due_date": string | null,"id": string,"position": number,"priority": Database["public"]['Enums']["task_priority"],"project_id": string,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string,"workspace_id": string
+                    "completed_at": string | null,"created_at": string,"created_by": string | null,"description": string,"due_date": string | null,"id": string,"position": number,"priority": Database["public"]['Enums']["task_priority"],"project_id": string,"status": Database["public"]['Enums']["task_status"],"title": string,"updated_at": string,"version": number,"workspace_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"position"?: number,"priority"?: Database["public"]['Enums']["task_priority"],"project_id": string,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string,"workspace_id": string
+                    "completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"position"?: number,"priority"?: Database["public"]['Enums']["task_priority"],"project_id": string,"status"?: Database["public"]['Enums']["task_status"],"title": string,"updated_at"?: string,"version"?: number,"workspace_id": string
                   }
                   Update: {
-                    "completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"position"?: number,"priority"?: Database["public"]['Enums']["task_priority"],"project_id"?: string,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string,"workspace_id"?: string
+                    "completed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"description"?: string,"due_date"?: string | null,"id"?: string,"position"?: number,"priority"?: Database["public"]['Enums']["task_priority"],"project_id"?: string,"status"?: Database["public"]['Enums']["task_status"],"title"?: string,"updated_at"?: string,"version"?: number,"workspace_id"?: string
                   }
                   Relationships: [
                     {
@@ -294,6 +294,7 @@ isOneToOne: false
 "status": Database["public"]['Enums']["task_status"],
 "title": string,
 "updated_at": string,
+"version": number,
 "workspace_id": string
             }
                           SetofOptions: {
@@ -314,6 +315,29 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "workspaces"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"move_task":
+{ Args: { "p_after_task_id": string,"p_before_task_id": string,"p_expected_version": number,"p_status": Database["public"]['Enums']["task_status"],"p_task_id": string }; Returns: {
+              "completed_at": string | null,
+"created_at": string,
+"created_by": string | null,
+"description": string,
+"due_date": string | null,
+"id": string,
+"position": number,
+"priority": Database["public"]['Enums']["task_priority"],
+"project_id": string,
+"status": Database["public"]['Enums']["task_status"],
+"title": string,
+"updated_at": string,
+"version": number,
+"workspace_id": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tasks"
         isOneToOne: true
         isSetofReturn: false
       } },

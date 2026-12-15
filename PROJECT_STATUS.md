@@ -1,6 +1,6 @@
 # NexusFlow — Project Status
 
-_Last updated: 2026-12-15 (Phase 5 built and applied to Supabase; owner walkthrough pending)_
+_Last updated: 2026-12-15 (Phase 6 committed; Phase 7 in progress)_
 
 ## Progress checklist
 
@@ -10,7 +10,7 @@ _Last updated: 2026-12-15 (Phase 5 built and applied to Supabase; owner walkthro
 - [x] **Phase 3 — Database, workspaces, RLS** (verified by the owner; committed)
 - [x] **Phase 4 — Projects** (verified by the owner; committed)
 - [x] **Phase 5 — Tasks** (verified by the owner; committed)
-- [ ] Phase 6 — Kanban
+- [x] **Phase 6 — Kanban** (verified by the owner; committed)
 - [ ] Phase 7 — Team management
 - [ ] Phase 8 — Calendar & notifications
 - [ ] Phase 9 — Reports & analytics (+ 9b advanced features)
@@ -31,7 +31,27 @@ _Last updated: 2026-12-15 (Phase 5 built and applied to Supabase; owner walkthro
 | supabase (CLI) / postgres (test client) | 3.6 / 4.3 |
 | @playwright/test | 1.65 |
 | cmdk / sonner | 1.1 / 2.0 (member picker, toasts) |
+| @dnd-kit/core / sortable / utilities | 6.3 / 10.0 / 3.2 (Kanban board) |
 | @types/node | 24 (matches local Node 24.19; required by Vitest 5) |
+
+## Phase 6 — what exists
+
+- Migrations (applied):
+  - `20261215200000_move_task.sql`: `private.rebalance_task_column()` (re-spaces a column 1024 apart when two cards get too close).
+  - `20261215210000_task_version.sql`: `tasks.version`, raised by a trigger on every update, and `move_task(task, status, after, before, expected_version)`. It locks the row and checks, in order: the task exists and is visible, the caller is a project manager or an assignee, the project isn't archived, the version still matches (else `stale`), and the neighbours are in that column and in order. Then it places the task halfway between them (or ±1024 at an end) and rebalances if needed.
+  - Why a version number and not `updated_at`: `now()` is the same for the whole transaction, and JavaScript dates drop microseconds, so timestamps can't reliably tell two edits apart.
+- `moveTask` server action → `move_task`. A stale task, a deleted task or out-of-date neighbours give a toast and refresh the board.
+- Board page `/w/[workspace]/projects/[projectId]/board`. The project page and the board share a header (`ProjectHeader`) with Overview and Board tabs.
+- `KanbanBoard` (dnd-kit):
+  - Four columns: To do, In progress, In review, Done. Drag within and between columns.
+  - Optimistic update with React `useOptimistic`: the card moves at once and is dimmed while saving; on failure it returns to where the server has it.
+  - A card can't be dragged again until its move is saved. Only managers and the task's assignees can drag (cards they can't move are still drop targets).
+  - Filters: search, assignee (me, unassigned, anyone), priority, label. Sort: Manual, Priority, Due date; dragging only in Manual order.
+  - With a filter on, a dropped card goes right next to the visible card above it, so hidden cards keep their places.
+  - "+" on each column opens New task with that status.
+  - Keyboard: focus a card, Space to pick up, arrows to move (Left/Right jump columns), Space to drop, Escape to cancel. Screen-reader announcements name the task and its column.
+  - Columns scroll sideways on phones. Touch drag starts after a short press, so the page still scrolls.
+- Archived projects: nothing can be dragged, and `move_task` refuses moves.
 
 ## Phase 5 — what exists
 
@@ -131,6 +151,14 @@ _Last updated: 2026-12-15 (Phase 5 built and applied to Supabase; owner walkthro
 
 ## Verified
 
+- Phase 6: `npm run check` ✔ (35 unit tests), `npm run build` ✔, DB tests ✔ (42 on the live DB, all rolled back, including 8 for `move_task`: positions, between neighbours, cross-column, stale version, wrong neighbour, assignee may move, non-member refused, archived refused).
+- Phase 6 board checked with sample data (temporary page, removed):
+  - Mouse drag between columns with the optimistic move.
+  - Keyboard move across columns, with the announcement text.
+  - Search, priority filter and priority sort; column "+" opening New task with that status.
+  - Mobile and dark mode; no console errors.
+- **Not yet verified with a real account:** moves being saved, survival across a reload, and the stale-version toast when two tabs move the same card.
+
 - Phase 5: `npm run check` ✔ (35 unit tests), `npm run build` ✔, `npm run test:db` ✔ (34 RLS tests on the live DB, all rolled back).
 - Phase 5 screens checked in a production build with sample data (temporary page, removed): task list, create dialog validation, task page, label picker, My tasks, mobile. No console errors.
 - **Not yet verified by clicking through with a real account:** creating and editing tasks, assigning, labels, comments, My tasks and dashboard numbers against the database.
@@ -162,7 +190,7 @@ _Last updated: 2026-12-15 (Phase 5 built and applied to Supabase; owner walkthro
 
 ## Outstanding issues / notes
 
-- Vitest occasionally fails with "failed to find the current suite" on the first run after a package install; rerunning passes. Seen three times, not reproducible otherwise.
+- Vitest sometimes fails every file with "failed to find the current suite" after a package install. The cause is a stale Vitest cache: delete `node_modules/.vite/vitest` and rerun.
 
 - Member management (invite, change role, remove, leave) has no write policies yet; it arrives in Phase 7 with invitations.
 - Docker Desktop is not installed, so migrations and RLS tests run against the hosted project (tests roll back). A local stack would be safer for destructive experiments.
@@ -202,7 +230,16 @@ _Last updated: 2026-12-15 (Phase 5 built and applied to Supabase; owner walkthro
 4. My tasks shows tasks assigned to you, grouped by due date; the dashboard numbers match.
 5. Delete a task → you're back on the project.
 
+## Phase 6 manual check (owner)
+
+1. Open a project → **Board** tab. Drag a card to another column and reorder within a column → reload: the order and status are kept. The Overview tab's task list and progress bar agree.
+2. Use the keyboard: Tab to a card, Space, arrow keys, Space.
+3. Filter by assignee or priority and drag a card; clear the filter: the hidden cards haven't moved. Switch Order to Priority: dragging is off, with a note.
+4. Two tabs on the same board: move a card in tab A, then move the same card in tab B (without reloading) → B shows "Someone else changed this task" and refreshes.
+5. "+" on a column → New task starts in that column.
+6. As an assignee who isn't the lead (second account): you can drag only your own tasks. Archive the project: nothing drags.
+
 ## Next steps
 
-1. Owner completes the Phase 5 manual check above; then commit and push Phase 5.
-2. Phase 6 — Kanban: board per project with dnd-kit, drag between columns and reorder (persisting `status` + `position`), optimistic updates with rollback, protection against overwriting newer changes.
+1. Phase 6 verified and pushed.
+2. Phase 7 — Team management: invitations, member roles, leaving and removing members (write policies for `workspace_members` and `project_members`).
